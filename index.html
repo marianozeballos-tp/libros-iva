@@ -140,8 +140,9 @@ const f2 = x => fmt.format(Math.abs(x)<0.005?0:x);
 const fd = s => s.slice(8,10)+"/"+s.slice(5,7)+"/"+s.slice(0,4);
 const nroc = (pv,n) => String(pv).padStart(5,"0")+"-"+String(n).padStart(8,"0");
 
-const state = {emp:"1", per:D.periodos[D.periodos.length-2] || D.periodos[0], tab:"v", q:"", page:0};
-try{ const s = JSON.parse(localStorage.getItem("libros-iva")||"{}"); if(s.emp && (s.emp==="all"||EMP[s.emp])) state.emp=s.emp; if(s.per && (D.periodos.includes(s.per)||YEARS.includes(s.per))) state.per=s.per; if(s.tab) state.tab=s.tab; }catch(e){}
+// Abre siempre en el mes en curso (el último con datos); el período elegido no se recuerda entre visitas.
+const state = {emp:"1", per:D.periodos[D.periodos.length-1], tab:"v", q:"", page:0};
+try{ const s = JSON.parse(localStorage.getItem("libros-iva")||"{}"); if(s.emp && (s.emp==="all"||EMP[s.emp])) state.emp=s.emp; if(s.tab) state.tab=s.tab; }catch(e){}
 const save = () => { try{ localStorage.setItem("libros-iva", JSON.stringify({emp:state.emp,per:state.per,tab:state.tab})) }catch(e){} };
 
 document.getElementById("gen").textContent = "Fuente: Gescom Web · " + perLabel(D.periodos[0]) + " a " + perLabel(D.periodos[D.periodos.length-1]) + " · actualizado el " + fd(D.generado);
