@@ -185,13 +185,18 @@ function kpis(v,c){
 function tblAli(rows, isV){
   const idx = isV?vi:ci, A = isV?ALI_V:ALI_C;
   let tn=0, tiv=0, h = `<thead><tr><th>Alícuota</th><th class="n">Neto</th><th class="n">IVA</th></tr></thead><tbody>`;
-  A.forEach(([l,n,i])=>{ const sn=sum(rows,idx[n]), si=i?sum(rows,idx[i]):0; if(Math.abs(sn)<0.005&&Math.abs(si)<0.005) return; tn+=sn; tiv+=si;
-    h+=`<tr><td>${l}</td><td class="n${sn<0?" neg":""}">${f2(sn)}</td><td class="n${si<0?" neg":""}">${i?f2(si):"—"}</td></tr>`; });
+  // El total suma solo las alícuotas gravadas; no gravado y exento se muestran debajo, fuera del total (como el NetoGravado de Gescom).
+  const fila = (l,sn,si,i) => `<tr><td>${l}</td><td class="n${sn<0?" neg":""}">${f2(sn)}</td><td class="n${si<0?" neg":""}">${i?f2(si):"—"}</td></tr>`;
+  let hNo = "";
+  A.forEach(([l,n,i])=>{ const sn=sum(rows,idx[n]), si=i?sum(rows,idx[i]):0;
+    if(i){ if(Math.abs(sn)<0.005&&Math.abs(si)<0.005) return; tn+=sn; tiv+=si; h+=fila(l,sn,si,i); }
+    else if(Math.abs(sn)>=0.005) hNo+=fila(l,sn,0,null); });
+  h += `<tr class="tot"><td>Total neto gravado e IVA</td><td class="n">${f2(tn)}</td><td class="n">${f2(tiv)}</td></tr>` + hNo;
   const ext = isV ? [["Percepciones / tributos", sum(rows,vi.trib)]] :
     [["Percepción IVA RG 3337",sum(rows,ci.p3337)],["Percepción IVA RG 5329",sum(rows,ci.p5329)],["Percepción IVA (\"Retención IVA\" en Gescom)",sum(rows,ci.riva)],["Percepción IIBB",sum(rows,ci.piibb)],["Retención IIBB",sum(rows,ci.riibb)],["Otros tributos",sum(rows,ci.otros)]];
   ext.forEach(([l,x])=>{ if(Math.abs(x)>=0.005) h+=`<tr><td>${l}</td><td class="n">—</td><td class="n${x<0?" neg":""}">${f2(x)}</td></tr>`; });
   const tot = sum(rows, isV?vi.total:ci.tot);
-  h += `<tr class="tot"><td>Total neto e IVA</td><td class="n">${f2(tn)}</td><td class="n">${f2(tiv)}</td></tr></tbody>`;
+  h += `</tbody>`;
   document.getElementById("t-ali").innerHTML = h;
   document.getElementById("ali-note").textContent = "Total facturado $ " + f2(tot);
 }
@@ -281,10 +286,12 @@ function buildWorkbook(){
     ["Ventas — Neto gravado 21%", r=>r[vi.n21], "v"],["Ventas — Débito fiscal 21%", r=>r[vi.i21], "v"],
     ["Ventas — Neto gravado 10,5%", r=>r[vi.n105], "v"],["Ventas — Débito fiscal 10,5%", r=>r[vi.i105], "v"],
     ["Ventas — Neto gravado 27%", r=>r[vi.n27], "v"],["Ventas — Débito fiscal 27%", r=>r[vi.i27], "v"],
+    ["Ventas — Neto gravado total (sin no gravado ni exento)", r=>r[vi.n21]+r[vi.n105]+r[vi.n27], "v"],
     ["Ventas — No gravado / exento", r=>r[vi.ngr], "v"],["Ventas — Tributos", r=>r[vi.trib], "v"],["Ventas — Total facturado", r=>r[vi.total], "v"],
     ["Compras — Neto gravado 21%", r=>r[ci.n21], "c"],["Compras — Crédito fiscal 21%", r=>r[ci.i21], "c"],
     ["Compras — Neto gravado 10,5%", r=>r[ci.n10], "c"],["Compras — Crédito fiscal 10,5%", r=>r[ci.i10], "c"],
     ["Compras — Neto gravado 27%", r=>r[ci.n27], "c"],["Compras — Crédito fiscal 27%", r=>r[ci.i27], "c"],
+    ["Compras — Neto gravado total (sin no gravado ni exento)", r=>r[ci.n21]+r[ci.n10]+r[ci.n27], "c"],
     ["Compras — No gravado", r=>r[ci.ngr], "c"],["Compras — Exento", r=>r[ci.exe], "c"],
     ["Compras — Percepción IVA RG 3337", r=>r[ci.p3337], "c"],["Compras — Percepción IVA RG 5329", r=>r[ci.p5329], "c"],["Compras — Percepción IVA (Retención IVA Gescom)", r=>r[ci.riva], "c"],["Compras — Percepciones de IVA (total, como PercIva de Gescom)", r=>r[ci.p3337]+r[ci.p5329]+r[ci.riva], "c"],
     ["Compras — Percepción IIBB", r=>r[ci.piibb], "c"],["Compras — Retención IIBB", r=>r[ci.riibb], "c"],["Compras — Otros tributos", r=>r[ci.otros], "c"],["Compras — Total", r=>r[ci.tot], "c"],
